@@ -12,6 +12,7 @@
 
 const express = require('express');
 const http = require('http');
+const path = require('path');
 const { Server } = require('socket.io');
 const cors = require('cors');
 
@@ -49,6 +50,10 @@ const io = new Server(httpServer, {
 
 app.use(cors());
 app.use(express.json());
+
+// Serve static React dashboard dist files
+app.use(express.static(path.join(__dirname, 'dist')));
+
 app.use('/api', apiRoutes);
 
 // Health-check
