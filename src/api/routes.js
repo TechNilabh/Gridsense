@@ -72,8 +72,11 @@ router.post('/trigger-anomaly', (req, res) => {
 
   injectSpike(clusterNodes.map(n => n.id));
 
-  // Trigger ZScoreDetector immediately (before 500ms sensor tick overwrites spikes)
-  setImmediate(zScoreCheckNow);
+  // Call checkNow() synchronously here — before returning from the HTTP handler —
+  // so it runs before the Node.js event loop's timers phase can fire the 500ms
+  // sensor tick and overwrite the spike reading.
+  // setImmediate would run AFTER timers, which could displace the spike to the baseline.
+  zScoreCheckNow();
 
   console.log(`[API] /trigger-anomaly → spiked [${clusterNodes.map(n => n.id).join(', ')}]`);
 

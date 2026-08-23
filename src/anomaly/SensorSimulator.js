@@ -63,16 +63,19 @@ function generateReadings() {
 function injectSpike(nodeIds) {
   const now = Date.now();
   for (const nodeId of nodeIds) {
-    // Inject 3 readings — with streaming z-score (score latest vs baseline),
-    // each spike will score z >> 3 against the normal distribution
-    for (let i = 0; i < 3; i++) {
-      pushReading(nodeId, {
-        voltage: gaussian(285, 8),    // ~11 σ above normal mean
-        current: gaussian(28, 4),
-        timestamp: now,
-        spiked: true,
-      });
-    }
+    // Inject exactly ONE spike per node.
+    // With WINDOW=30 full of normal readings, this means:
+    //   baseline = buf.slice(0,-1) = 29 clean normals → mean≈230V, std≈5V
+    //   latest   = this spike      → voltage≈285V
+    //   z = (285 - 230) / max(5, STD_MIN) = 11  →  well above Z_THRESHOLD=4.5
+    // Injecting more than 1 spike contaminates the baseline itself,
+    // inflating baseline_std and collapsing z to ~3 (below threshold).
+    pushReading(nodeId, {
+      voltage: gaussian(285, 8),
+      current: gaussian(28, 4),
+      timestamp: now,
+      spiked: true,
+    });
     console.log(`[SensorSimulator] Spike injected → ${nodeId}`);
   }
 }
